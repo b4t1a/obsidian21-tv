@@ -623,10 +623,13 @@ public:
 
     Q_INVOKABLE void startPlaybackOfSelected() {
         if (m_searchResults.empty()) return;
-        int targetIndex = 0;
-        for (size_t i = 0; i < m_searchResults.size(); ++i)
-            if (m_searchResults[i].isSelected) { targetIndex = static_cast<int>(i); break; }
-        RutubeVideo vid = m_searchResults[targetIndex];
+        QStringList selectedUrls;
+        for (const auto &item : m_searchResults) {
+            if (item.isSelected && !item.url.isEmpty()) selectedUrls << item.url;
+        }
+        if (selectedUrls.isEmpty() && !m_searchResults[0].url.isEmpty())
+            selectedUrls << m_searchResults[0].url;
+        if (selectedUrls.isEmpty()) return;
         std::system("pkill -9 mpv 2>/dev/null; rm -f /tmp/ussm-mpv.sock 2>/dev/null");
 
         QSettings settings("USSM", "TVPlayer");
@@ -654,7 +657,7 @@ public:
         };
         if (stayOnTop) args << "--ontop";
         if (aspectRatio != "auto" && !aspectRatio.isEmpty()) args << QString("--aspect=%1").arg(aspectRatio);
-        args << vid.url;
+        args << selectedUrls;
         mpvProcess->startDetached("mpv", args);
         delete mpvProcess;
     }
